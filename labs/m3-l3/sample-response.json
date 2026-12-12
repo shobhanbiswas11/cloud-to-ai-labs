@@ -1,0 +1,21 @@
+{
+  "output": { "text": "You can get a refund within 14 days. Annual plans can be refunded within 30 days." },
+  "citations": [
+    {
+      "generatedResponsePart": { "textResponsePart": { "text": "You can get a refund within 14 days.", "span": { "start": 0, "end": 35 } } },
+      "retrievedReferences": [
+        { "content": { "text": "You can ask for a refund within 14 days of buying a plan." },
+          "location": { "type": "S3", "s3Location": { "uri": "s3://my-docs/refunds.md" } },
+          "metadata": { "team": "billing" } }
+      ]
+    },
+    {
+      "generatedResponsePart": { "textResponsePart": { "text": "Annual plans can be refunded within 30 days.", "span": { "start": 36, "end": 80 } } },
+      "retrievedReferences": [
+        { "content": { "text": "Annual plans can be refunded within 30 days." },
+          "location": { "type": "S3", "s3Location": { "uri": "s3://my-docs/refunds.md" } },
+          "metadata": { "team": "billing" } }
+      ]
+    }
+  ]
+}

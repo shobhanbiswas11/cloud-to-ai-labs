@@ -1,0 +1,88 @@
+import { Stack, StackProps, CfnOutput, Duration, RemovalPolicy } from "aws-cdk-lib";
+import { Construct } from "constructs";
+import { Runtime, FunctionUrlAuthType, InvokeMode, HttpMethod } from "aws-cdk-lib/aws-lambda";
+import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
+import { allowOneModel } from "./model-access.ts";
+import { InvocationLogging } from "./invocation-logging.ts";
+import { KnowledgeBase } from "./knowledge-base.ts";
+import { PolicyStatement } from "aws-cdk-lib/aws-iam";
+
+export class CloudToAiStack extends Stack {
+  constructor(scope: Construct, id: string, props?: StackProps) {
+    super(scope, id, props);
+    new CfnOutput(this, "Stage", { value: "dev" });
+    const MODEL_ID = "apac.amazon.nova-micro-v1:0";
+    const mock = this.node.tryGetContext("mock") === "true";
+
+    // Lab 1: one Lambda that makes one model call
+    const logs = new LogGroup(this, "AskLogs", {
+      retention: RetentionDays.ONE_WEEK,
+      removalPolicy: RemovalPolicy.DESTROY,
+    });
+    const ask = new NodejsFunction(this, "Ask", {
+      entry: "src/ask.ts",
+      runtime: Runtime.NODEJS_22_X,
+      memorySize: 256,
+      timeout: Duration.seconds(30),
+      logGroup: logs,
+      environment: { MODEL_ID },
+    });
+    new CfnOutput(this, "AskFunction", { value: ask.functionName });
+    new CfnOutput(this, "AskLogGroup", { value: logs.logGroupName });
+
+    // Lab 2: a streaming chat API
+    const chatLogs = new LogGroup(this, "ChatLogs", {
+      retention: RetentionDays.ONE_WEEK,
+      removalPolicy: RemovalPolicy.DESTROY,
+    });
+    const chat = new NodejsFunction(this, "Chat", {
+      entry: "src/chat.ts",
+      runtime: Runtime.NODEJS_22_X,
+      memorySize: 256,
+      timeout: Duration.seconds(60),
+      logGroup: chatLogs,
+      environment: { MODEL_ID, MOCK_MODEL: mock ? "1" : "0" },
+    });
+    const url = chat.addFunctionUrl({
+      authType: FunctionUrlAuthType.NONE,                    // public: Module 6 adds the per-user cap
+      invokeMode: InvokeMode.RESPONSE_STREAM,                // the one line that turns streaming on
+      cors: {
+        allowedOrigins: ["http://localhost:5173"],
+        allowedMethods: [HttpMethod.POST],
+        allowedHeaders: ["content-type"],
+      },
+    });
+    new CfnOutput(this, "ChatUrl", { value: url.url });
+
+    // Lab 3: one model only, and every call logged
+    const profileArn = allowOneModel(ask, this, MODEL_ID, "amazon.nova-micro-v1:0");
+    allowOneModel(chat, this, MODEL_ID, "amazon.nova-micro-v1:0");
+    // On by default. -c logs=false skips it (only if your account can't call the logging API yet).
+    if (this.node.tryGetContext("logs") !== "false") {
+      const invocations = new InvocationLogging(this, "InvocationLogging");
+      new CfnOutput(this, "InvocationLogGroup", { value: invocations.logGroup.logGroupName });
+    }
+    new CfnOutput(this, "ModelProfileArn", { value: profileArn });
+    new CfnOutput(this, "AskRoleArn", { value: ask.role!.roleArn });
+    new CfnOutput(this, "ChatRoleArn", { value: chat.role!.roleArn });
+    new CfnOutput(this, "ChatLogGroup", { value: chatLogs.logGroupName });
+  
+
+    // Lab 4: answers from your documents
+    const docs = new KnowledgeBase(this, "Docs");
+    const answer = new NodejsFunction(this, "Answer", {
+      entry: "src/answer.ts",
+      runtime: Runtime.NODEJS_22_X,
+      memorySize: 256,
+      timeout: Duration.seconds(30),
+      logGroup: new LogGroup(this, "AnswerLogs", { retention: RetentionDays.ONE_WEEK, removalPolicy: RemovalPolicy.DESTROY }),
+      environment: { MODEL_ID, KB_ID: docs.knowledgeBaseId },
+    });
+    answer.addToRolePolicy(new PolicyStatement({ actions: ["bedrock:Retrieve"], resources: [docs.knowledgeBaseArn] }));
+    allowOneModel(answer, this, MODEL_ID, "amazon.nova-micro-v1:0");
+    new CfnOutput(this, "KnowledgeBaseId", { value: docs.knowledgeBaseId });
+    new CfnOutput(this, "DataSourceId", { value: docs.dataSourceId });
+    new CfnOutput(this, "AnswerFunction", { value: answer.functionName });
+  }
+}

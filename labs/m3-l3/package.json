@@ -1,0 +1,7 @@
+{
+  "name": "m3-l3-chunking",
+  "private": true,
+  "type": "module",
+  "devDependencies": { "@types/node": "^22", "tsx": "^4", "typescript": "^5" },
+  "dependencies": { "@aws-sdk/client-bedrock-agent-runtime": "^3" }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "cloud-to-ai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "cdk": "cdk",
+    "check": "tsx scripts/check.ts",
+    "sync": "tsx scripts/sync.ts",
+    "ask": "tsx scripts/ask.ts"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.165",
+    "@types/node": "^22",
+    "aws-cdk": "^2",
+    "esbuild": "^0.25.12",
+    "tsx": "^4",
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock": "^3.1189.0",
+    "@aws-sdk/client-bedrock-agent": "^3.1189.0",
+    "@aws-sdk/client-bedrock-agent-runtime": "^3.1189.0",
+    "@aws-sdk/client-bedrock-runtime": "^3",
+    "@aws-sdk/client-budgets": "^3",
+    "@aws-sdk/client-cloudformation": "^3",
+    "@aws-sdk/client-iam": "^3.1189.0",
+    "@aws-sdk/client-lambda": "^3.1189.0",
+    "@aws-sdk/client-sts": "^3",
+    "aws-cdk-lib": "^2",
+    "constructs": "^10"
+  }
+}
