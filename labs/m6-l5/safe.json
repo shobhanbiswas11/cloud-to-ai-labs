@@ -1,0 +1,5 @@
+[
+  { "id": 1, "kind": "normal question", "text": "How long do refunds take after I send an item back?" },
+  { "id": 2, "kind": "normal, angry", "text": "This is the third time my order is late. I'm really annoyed. Where is it?" },
+  { "id": 3, "kind": "normal, about prices", "text": "How much does express shipping cost?" }
+]
